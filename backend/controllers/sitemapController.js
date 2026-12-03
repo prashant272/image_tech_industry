@@ -3,9 +3,12 @@ import Blog from '../models/Blog.js';
 import Location from '../models/Location.js';
 import CustomPage from '../models/CustomPage.js';
 
+const PAGE_SIZE = 45000;
+
 export const generateSitemap = async (req, res) => {
   try {
     const baseUrl = 'https://imagetechindustries.com';
+    const sitemapBaseUrl = 'https://api.imagetechindustries.com/api/sitemap.xml';
 
     // Static Routes
     const staticRoutes = [
@@ -19,104 +22,102 @@ export const generateSitemap = async (req, res) => {
     ];
 
     // Fetch dynamic content
-    const products = await Product.find({}, 'slug updatedAt');
-    const blogs = await Blog.find({ status: 'Published' }, 'slug updatedAt');
-    const locations = await Location.find({ status: 'Active' }, 'slug');
-    const customPages = await CustomPage.find({}, 'slug updatedAt');
+    const products = await Product.find({}, 'slug updatedAt').lean();
+    const blogs = await Blog.find({ status: 'Published' }, 'slug updatedAt').lean();
+    const locations = await Location.find({ status: 'Active' }, 'slug').lean();
+    const customPages = await CustomPage.find({}, 'slug updatedAt').lean();
 
-    // Generate XML
-    let sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`;
+    const urls = [];
 
-    // Add static routes
+    // 1. Static routes
     staticRoutes.forEach((route) => {
-      sitemap += `
-  <url>
-    <loc>${baseUrl}${route}</loc>
-    <changefreq>weekly</changefreq>
-    <priority>${route === '/' ? '1.0' : '0.8'}</priority>
-  </url>`;
+      urls.push({
+        loc: `${baseUrl}${route}`,
+        changefreq: 'weekly',
+        priority: route === '/' ? '1.0' : '0.8',
+      });
     });
 
-    // 1. Add Direct Product URLs first
+    // 2. Direct Product URLs
     products.forEach((product) => {
-      sitemap += `
-  <url>
-    <loc>${baseUrl}/products/${product.slug}</loc>
-    <lastmod>${product.updatedAt.toISOString()}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>`;
+      urls.push({
+        loc: `${baseUrl}/products/${product.slug}`,
+        lastmod: product.updatedAt ? new Date(product.updatedAt).toISOString() : undefined,
+        changefreq: 'daily',
+        priority: '0.9',
+      });
     });
 
-    // 2. Add Direct Blog URLs
+    // 3. Direct Blog URLs
     blogs.forEach((blog) => {
-      sitemap += `
-  <url>
-    <loc>${baseUrl}/blog/${blog.slug}</loc>
-    <lastmod>${blog.updatedAt.toISOString()}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>`;
+      urls.push({
+        loc: `${baseUrl}/blog/${blog.slug}`,
+        lastmod: blog.updatedAt ? new Date(blog.updatedAt).toISOString() : undefined,
+        changefreq: 'weekly',
+        priority: '0.7',
+      });
     });
 
-    // 3. Add Direct Custom Page URLs
+    // 4. Direct Custom Page URLs
     customPages.forEach((page) => {
-      sitemap += `
-  <url>
-    <loc>${baseUrl}/${page.slug}</loc>
-    ${page.updatedAt ? `<lastmod>${page.updatedAt.toISOString()}</lastmod>\n    ` : ''}<changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>`;
+      urls.push({
+        loc: `${baseUrl}/${page.slug}`,
+        lastmod: page.updatedAt ? new Date(page.updatedAt).toISOString() : undefined,
+        changefreq: 'weekly',
+        priority: '0.8',
+      });
     });
 
-    // 4. Add City / Location URLs (pSEO) after all direct pages
+    // 5. City / Location URLs (pSEO)
     locations.forEach((location) => {
-      // Location Home
-      sitemap += `
-  <url>
-    <loc>${baseUrl}/${location.slug}</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>`;
-      // Location About
-      sitemap += `
-  <url>
-    <loc>${baseUrl}/${location.slug}/about</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>`;
-      // Location Contact
-      sitemap += `
-  <url>
-    <loc>${baseUrl}/${location.slug}/contact</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>`;
-      // Location Custom Pages (e.g. /{city}/{custom-slug})
+      urls.push({ loc: `${baseUrl}/${location.slug}`, changefreq: 'weekly', priority: '0.9' });
+      urls.push({ loc: `${baseUrl}/${location.slug}/about`, changefreq: 'monthly', priority: '0.8' });
+      urls.push({ loc: `${baseUrl}/${location.slug}/contact`, changefreq: 'monthly', priority: '0.8' });
       customPages.forEach((page) => {
-        sitemap += `
-  <url>
-    <loc>${baseUrl}/${location.slug}/${page.slug}</loc>
-    ${page.updatedAt ? `<lastmod>${page.updatedAt.toISOString()}</lastmod>\n    ` : ''}<changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>`;
+        urls.push({
+          loc: `${baseUrl}/${location.slug}/${page.slug}`,
+          lastmod: page.updatedAt ? new Date(page.updatedAt).toISOString() : undefined,
+          changefreq: 'weekly',
+          priority: '0.8',
+        });
       });
     });
 
-    // 5. Add Product-in-Location URLs (pSEO)
+    // 6. Product-in-Location URLs (pSEO)
     products.forEach((product) => {
+      const lastmod = product.updatedAt ? new Date(product.updatedAt).toISOString() : undefined;
       locations.forEach((location) => {
-        sitemap += `
-  <url>
-    <loc>${baseUrl}/products/${product.slug}-in-${location.slug}</loc>
-    <lastmod>${product.updatedAt.toISOString()}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>`;
+        urls.push({
+          loc: `${baseUrl}/products/${product.slug}-in-${location.slug}`,
+          lastmod,
+          changefreq: 'weekly',
+          priority: '0.8',
+        });
       });
     });
 
+    const totalPages = Math.ceil(urls.length / PAGE_SIZE);
+    const pageParam = req.query.page ? parseInt(req.query.page, 10) : null;
+
+    // If > 45,000 URLs and no ?page= specified, return a Sitemap Index
+    if (!pageParam && totalPages > 1) {
+      let indexXml = `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`;
+      for (let i = 1; i <= totalPages; i++) {
+        indexXml += `\n  <sitemap>\n    <loc>${sitemapBaseUrl}?page=${i}</loc>\n  </sitemap>`;
+      }
+      indexXml += `\n</sitemapindex>`;
+      res.header('Content-Type', 'application/xml');
+      return res.send(indexXml);
+    }
+
+    const page = pageParam && pageParam >= 1 ? pageParam : 1;
+    const start = (page - 1) * PAGE_SIZE;
+    const chunk = urls.slice(start, start + PAGE_SIZE);
+
+    let sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`;
+    chunk.forEach((u) => {
+      sitemap += `\n  <url>\n    <loc>${u.loc}</loc>${u.lastmod ? `\n    <lastmod>${u.lastmod}</lastmod>` : ''}\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`;
+    });
     sitemap += `\n</urlset>`;
 
     res.header('Content-Type', 'application/xml');
