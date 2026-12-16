@@ -52,6 +52,16 @@ const CustomPageSchema = new mongoose.Schema({
   seoTitle: String,
   seoDescription: String,
   seoKeywords: String,
+  category: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Category',
+    default: null,
+  },
+  subcategory: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Subcategory',
+    default: null,
+  },
 }, { timestamps: true });
 
 const CustomPage = mongoose.model('CustomPage', CustomPageSchema);

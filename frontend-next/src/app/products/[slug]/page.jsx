@@ -1,14 +1,58 @@
 import { notFound } from 'next/navigation';
 import ProductDetail from '@/pages-components/ProductDetail';
+import Products from '@/pages-components/Products';
 import { buildPageMetadata, productJsonLd, breadcrumbJsonLd } from '@/lib/seo';
 import JsonLd from '@/components/seo/JsonLd';
 import { resolveProductAndLocation } from '@/lib/productResolver';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+
+async function resolveCategoryOrSubcategory(slug) {
+  try {
+    const target = slug.toLowerCase().trim();
+    const [catRes, subRes] = await Promise.all([
+      fetch(`${API_BASE}/categories`, { next: { revalidate: 300 } }),
+      fetch(`${API_BASE}/subcategories`, { next: { revalidate: 300 } }),
+    ]);
+    const categories = catRes.ok ? await catRes.json() : [];
+    const subcategories = subRes.ok ? await subRes.json() : [];
+
+    const matchedSub = (subcategories || []).find(
+      (s) =>
+        s.status === 'Active' &&
+        (s.slug?.toLowerCase() === target ||
+          s.name?.toLowerCase() === target ||
+          s.name?.toLowerCase().replace(/\s+/g, '-') === target)
+    );
+    if (matchedSub) return { item: matchedSub, type: 'subcategory' };
+
+    const matchedCat = (categories || []).find(
+      (c) =>
+        c.status === 'Active' &&
+        (c.slug?.toLowerCase() === target ||
+          c.name?.toLowerCase() === target ||
+          c.name?.toLowerCase().replace(/\s+/g, '-') === target)
+    );
+    if (matchedCat) return { item: matchedCat, type: 'category' };
+  } catch (err) {
+    console.error('Error resolving category/subcategory:', err);
+  }
+  return null;
+}
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const { product, location, isLocationPseo } = await resolveProductAndLocation(slug);
 
   if (!product) {
+    const catMatch = await resolveCategoryOrSubcategory(slug);
+    if (catMatch) {
+      return buildPageMetadata({
+        title: `${catMatch.item.name} | ImageTech Industries`,
+        description: `Explore ${catMatch.item.name} manufactured and supplied by ImageTech Industries for printing, packaging and coating applications.`,
+        path: `/products/${slug}`,
+      });
+    }
     return buildPageMetadata({
       title: "Product Not Found",
       description: "The requested industrial product was not found in our catalogue.",
@@ -53,6 +97,10 @@ export default async function ProductDetailPage({ params }) {
   const { product, location, isLocationPseo } = await resolveProductAndLocation(slug);
 
   if (!product) {
+    const catMatch = await resolveCategoryOrSubcategory(slug);
+    if (catMatch) {
+      return <Products initialCategorySlug={slug} />;
+    }
     notFound();
   }
 

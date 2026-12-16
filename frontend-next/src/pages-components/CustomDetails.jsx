@@ -1,15 +1,16 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from '@/compat/react-router';
 import {
   CheckCircle2, Settings, Shield, Truck, PhoneCall,
   MapPin, Plus, Minus, ArrowRight, Award, Clock,
   User, Building2, Package, ShieldCheck, Send, ChevronDown,
-  Users, Maximize, Headset, Gem
+  Users, Maximize, Headset, Gem, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import apiClient from '../api/client';
 import QuoteModal from '../components/common/QuoteModal';
 import { useLocationContext } from '../context/LocationContext';
+import { getFirstImageUrl } from '../lib/mediaUtils';
 import NotFound from '@/app/not-found';
 
 // Helper to get a cyclic icon for dynamic lists
@@ -24,16 +25,36 @@ const getIcon = (index) => {
   return icons[index % icons.length];
 };
 
-export default function CustomDetails() {
-  const { slug } = useParams();
-  const { cityName, stateName } = useLocationContext();
+export default function CustomDetails({ initialSlug = null }) {
+  const { slug: paramSlug, locationSlug } = useParams();
+  const slug = initialSlug || paramSlug || locationSlug;
+  const { cityName, stateName, isLocationRoute } = useLocationContext();
   const [page, setPage] = useState(null);
+  const [linkedProducts, setLinkedProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [openFaqIndex, setOpenFaqIndex] = useState(null);
+  const productScrollRef = useRef(null);
+
+  const handleProductScroll = (direction) => {
+    if (!productScrollRef.current) return;
+    productScrollRef.current.scrollBy({
+      left: direction === 'left' ? -320 : 320,
+      behavior: 'smooth',
+    });
+  };
 
   // Helper function to replace {city} and {state} with actual values
   const replacePlaceholders = (text) => {
     if (typeof text !== 'string') return text;
+    if (!isLocationRoute) {
+      return text
+        .replace(/\s*\bin\s+\{city\}(\s*,\s*\{state\})?/gi, '')
+        .replace(/\s*\{city\}(\s*,\s*\{state\})?/gi, '')
+        .replace(/\s*\{state\}/gi, '')
+        .replace(/\s+([.,!?])/g, '$1')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    }
     return text.replace(/{city}/gi, cityName).replace(/{state}/gi, stateName);
   };
 
@@ -81,7 +102,26 @@ export default function CustomDetails() {
       try {
         setLoading(true);
         const response = await apiClient.get(`/custom-pages/${slug}`);
-        setPage(response.data);
+        const pageData = response.data;
+        setPage(pageData);
+
+        if (pageData?.category || pageData?.subcategory) {
+          try {
+            const prodRes = await apiClient.get('/products');
+            const allProds = prodRes.data || [];
+            const targetSub = pageData.subcategory?._id || pageData.subcategory;
+            const targetCat = pageData.category?._id || pageData.category;
+            const filtered = allProds.filter((p) => {
+              if (targetSub) {
+                return (p.subcategory?._id || p.subcategory) === targetSub;
+              }
+              return (p.category?._id || p.category) === targetCat;
+            });
+            setLinkedProducts(filtered);
+          } catch (prodErr) {
+            console.error('Error fetching linked products:', prodErr);
+          }
+        }
       } catch (error) {
         console.error('Error fetching custom page:', error);
       } finally {
@@ -402,6 +442,75 @@ export default function CustomDetails() {
           </div>
         </div>
       </div>
+
+      {/* Linked Category / Subcategory Products (Horizontal Carousel Above Form) */}
+      {linkedProducts.length > 0 && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+          <div className="text-center mb-8">
+            <h2 className="text-2xl sm:text-3xl font-black text-gray-900">Our Products</h2>
+            <p className="text-sm text-gray-600 mt-1">Explore our complete range of products</p>
+          </div>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => handleProductScroll('left')}
+              aria-label="Scroll products left"
+              className="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white border border-gray-200 shadow-lg text-[#0f172a] hover:bg-[#1e3a8a] hover:text-white transition-all absolute -left-3 lg:-left-5 top-1/2 -translate-y-1/2 z-20"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+
+            <div
+              ref={productScrollRef}
+              className="flex flex-nowrap overflow-x-auto gap-6 pb-4 scroll-smooth [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+            >
+              {linkedProducts.map((prod) => {
+                const imgUrl = getFirstImageUrl(prod.images || [], '');
+                const prodHref = prod.category?.slug
+                  ? `/products/${prod.category.slug}/${prod.slug}`
+                  : `/products/${prod.slug}`;
+                return (
+                  <Link
+                    key={prod._id}
+                    to={prodHref}
+                    className="flex-shrink-0 w-[260px] sm:w-[270px] lg:w-[280px] group bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-lg transition-all flex flex-col"
+                  >
+                    <div className="h-48 bg-gray-50 overflow-hidden flex items-center justify-center p-2">
+                      {imgUrl && (
+                        <img
+                          src={imgUrl}
+                          alt={prod.title || prod.name}
+                          className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                        />
+                      )}
+                    </div>
+                    <div className="p-4 flex flex-col flex-1">
+                      <h3 className="font-bold text-gray-900 text-base mb-1 group-hover:text-[#1e3a8a] line-clamp-2">
+                        {prod.title || prod.name}
+                      </h3>
+                      <p className="text-xs text-gray-600 line-clamp-2 mb-3 flex-1">
+                        {prod.shortDesc || prod.shortDescription || ''}
+                      </p>
+                      <span className="text-xs font-bold text-[#1e3a8a] inline-flex items-center gap-1">
+                        View Details <ArrowRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleProductScroll('right')}
+              aria-label="Scroll products right"
+              className="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white border border-gray-200 shadow-lg text-[#0f172a] hover:bg-[#1e3a8a] hover:text-white transition-all absolute -right-3 lg:-right-5 top-1/2 -translate-y-1/2 z-20"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 lg:pb-24">
         {/* City & Quote Section */}

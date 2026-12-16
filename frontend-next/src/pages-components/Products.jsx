@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Link, useLocation, useNavigate } from '@/compat/react-router';
 import { 
   Search, ChevronDown, ChevronRight, Layers, Grid, List, Bookmark, 
@@ -8,7 +8,7 @@ import {
 import apiClient from '../api/client';
 import { isVideoUrl, getFirstImageUrl, hasVideoMedia } from '../lib/mediaUtils';
 
-export default function Products({ isSpecialOnly = false }) {
+export default function Products({ isSpecialOnly = false, initialCategorySlug = null }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'list'
@@ -20,8 +20,9 @@ export default function Products({ isSpecialOnly = false }) {
   const defaultCategoryTitle = isSpecial ? 'All Special Products' : 'All Products';
   const [activeCategory, setActiveCategory] = useState(defaultCategoryTitle);
   const [searchQuery, setSearchQuery] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
   const productsPerPage = 6;
+  const [visibleCount, setVisibleCount] = useState(productsPerPage);
+  const loadMoreRef = useRef(null);
   
   const [dbCategories, setDbCategories] = useState([]);
   const [dbSubcategories, setDbSubcategories] = useState([]);
@@ -60,6 +61,28 @@ export default function Products({ isSpecialOnly = false }) {
     const categoryParam = params.get('category');
     const subcategoryParam = params.get('subcategory');
 
+    if (initialCategorySlug && !categoryParam && !subcategoryParam) {
+      const target = initialCategorySlug.toLowerCase().trim();
+      const matchedSub = dbSubcategories.find(s =>
+        s.slug?.toLowerCase() === target ||
+        s.name?.toLowerCase() === target ||
+        s.name?.toLowerCase().replace(/\s+/g, '-') === target
+      );
+      if (matchedSub) {
+        setActiveCategory(matchedSub.name);
+        return;
+      }
+      const matchedCat = dbCategories.find(c =>
+        c.slug?.toLowerCase() === target ||
+        c.name?.toLowerCase() === target ||
+        c.name?.toLowerCase().replace(/\s+/g, '-') === target
+      );
+      if (matchedCat) {
+        setActiveCategory(matchedCat.name);
+        return;
+      }
+    }
+
     if (subcategoryParam) {
       const targetSub = subcategoryParam.toLowerCase().trim();
       const matchedSub = dbSubcategories.find(s => 
@@ -86,32 +109,44 @@ export default function Products({ isSpecialOnly = false }) {
       }
     }
 
-    if (!categoryParam && !subcategoryParam) {
+    if (!categoryParam && !subcategoryParam && !initialCategorySlug) {
       setActiveCategory(defaultCategoryTitle);
     }
-  }, [location.search, dbCategories, dbSubcategories, defaultCategoryTitle]);
+  }, [location.search, initialCategorySlug, dbCategories, dbSubcategories, defaultCategoryTitle]);
 
-  // Reset to first page on filter change
+  // Reset visible count on filter change
   useEffect(() => {
-    setCurrentPage(1);
+    setVisibleCount(productsPerPage);
   }, [activeCategory, searchQuery]);
 
   const handleSelectCategory = (cat) => {
     setActiveCategory(cat.name);
-    const basePath = isSpecial ? '/special-product' : (location.pathname?.startsWith('/special') ? '/special-product' : (location.pathname || '/products'));
+    if (isSpecial || location.pathname?.startsWith('/special')) {
+      const basePath = '/special-product';
+      if (cat._id === 'all') {
+        navigate(basePath);
+      } else {
+        const slug = cat.slug || cat.name.toLowerCase().replace(/\s+/g, '-');
+        navigate(`${basePath}?category=${slug}`);
+      }
+      return;
+    }
     if (cat._id === 'all') {
-      navigate(basePath);
+      navigate('/products');
     } else {
       const slug = cat.slug || cat.name.toLowerCase().replace(/\s+/g, '-');
-      navigate(`${basePath}?category=${slug}`);
+      navigate(`/products/${slug}`);
     }
   };
 
   const handleSelectSubcategory = (sub) => {
     setActiveCategory(sub.name);
-    const basePath = isSpecial ? '/special-product' : (location.pathname?.startsWith('/special') ? '/special-product' : (location.pathname || '/products'));
     const slug = sub.slug || sub.name.toLowerCase().replace(/\s+/g, '-');
-    navigate(`${basePath}?subcategory=${slug}`);
+    if (isSpecial || location.pathname?.startsWith('/special')) {
+      navigate(`/special-product?subcategory=${slug}`);
+      return;
+    }
+    navigate(`/products/${slug}`);
   };
 
   const availableProducts = isSpecial ? dbProducts.filter(p => Boolean(p.isSpecial)) : dbProducts;
@@ -151,11 +186,26 @@ export default function Products({ isSpecialOnly = false }) {
     return matchesCategory && matchesSearch;
   });
 
-  const totalPages = Math.ceil(filteredProducts.length / productsPerPage);
-  const currentProducts = filteredProducts.slice(
-    (currentPage - 1) * productsPerPage,
-    currentPage * productsPerPage
-  );
+  const currentProducts = filteredProducts.slice(0, visibleCount);
+  const hasMore = visibleCount < filteredProducts.length;
+
+  useEffect(() => {
+    if (!hasMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          setVisibleCount((prev) => Math.min(prev + productsPerPage, filteredProducts.length));
+        }
+      },
+      { rootMargin: '200px' }
+    );
+    const el = loadMoreRef.current;
+    if (el) observer.observe(el);
+    return () => {
+      if (el) observer.unobserve(el);
+      observer.disconnect();
+    };
+  }, [hasMore, filteredProducts.length]);
 
   return (
     <div className="bg-[#f8fafc] min-h-screen py-10">
@@ -371,13 +421,13 @@ export default function Products({ isSpecialOnly = false }) {
               {currentProducts.map((product, idx) => (
                 <div 
                   key={idx} 
-                  onClick={() => navigate(`/products/${product.slug}`)}
+                  onClick={() => navigate(product.category?.slug ? `/products/${product.category.slug}/${product.slug}` : `/products/${product.slug}`)}
                   className={`bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm hover:shadow-xl hover:border-[#1e3a8a]/40 transition-all duration-300 group cursor-pointer ${viewMode === 'list' ? 'flex items-center gap-4' : 'flex flex-col'}`}
                 >
                   
                   {/* Image Container */}
                   <Link 
-                    to={`/products/${product.slug}`}
+                    to={product.category?.slug ? `/products/${product.category.slug}/${product.slug}` : `/products/${product.slug}`}
                     className={`relative bg-gray-50 border-b border-gray-200 flex items-center justify-center p-1 sm:p-2 ${viewMode === 'list' ? 'w-48 h-48 shrink-0' : 'w-full h-56 sm:h-64'}`}
                   >
                     {isVideoUrl(product.image) ? (
@@ -435,7 +485,7 @@ export default function Products({ isSpecialOnly = false }) {
                       )}
                     </div>
                     <h3 className="text-[17px] font-black text-black mb-2 leading-tight group-hover:text-[#1e3a8a] transition-colors">
-                      <Link to={`/products/${product.slug}`} className="hover:text-[#1e3a8a]">
+                      <Link to={product.category?.slug ? `/products/${product.category.slug}/${product.slug}` : `/products/${product.slug}`} className="hover:text-[#1e3a8a]">
                         {product.title}
                       </Link>
                     </h3>
@@ -446,7 +496,7 @@ export default function Products({ isSpecialOnly = false }) {
                     {/* Buttons */}
                     <div className="flex items-center gap-2 mt-auto">
                       <Link 
-                        to={`/products/${product.slug}`} 
+                        to={product.category?.slug ? `/products/${product.category.slug}/${product.slug}` : `/products/${product.slug}`} 
                         onClick={(e) => e.stopPropagation()}
                         className="flex-1 text-center py-2 rounded-lg border-2 border-gray-300 text-gray-800 font-bold text-[12px] hover:bg-gray-100 hover:border-gray-400 hover:text-black transition-all"
                       >
@@ -474,40 +524,17 @@ export default function Products({ isSpecialOnly = false }) {
               )}
             </div>
 
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="flex flex-col sm:flex-row items-center justify-between mt-12 gap-4">
-                <div className="flex items-center gap-1.5">
-                  <button 
-                    disabled={currentPage === 1}
-                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                    className="w-8 h-8 flex items-center justify-center rounded-md border border-gray-300 text-gray-500 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  >
-                     <span className="sr-only">Previous</span>
-                     &lsaquo;
-                  </button>
-                  
-                  {Array.from({ length: totalPages }).map((_, i) => (
-                    <button 
-                      key={i}
-                      onClick={() => setCurrentPage(i + 1)}
-                      className={`w-8 h-8 flex items-center justify-center rounded-md font-bold text-[14px] shadow-sm transition-colors ${currentPage === i + 1 ? 'bg-[#1e3a8a] text-white' : 'border border-gray-300 text-gray-700 hover:bg-gray-100'}`}
-                    >
-                       {i + 1}
-                    </button>
-                  ))}
-
-                  <button 
-                    disabled={currentPage === totalPages}
-                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                    className="w-8 h-8 flex items-center justify-center rounded-md border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  >
-                     <span className="sr-only">Next</span>
-                     &rsaquo;
-                  </button>
-                </div>
+            {/* On-Scroll Pagination Sentinel */}
+            {filteredProducts.length > 0 && (
+              <div ref={loadMoreRef} className="flex flex-col items-center justify-center mt-10 gap-2">
+                {hasMore && (
+                  <div className="flex items-center gap-2 text-sm font-semibold text-[#1e3a8a]">
+                    <span className="w-4 h-4 border-2 border-[#1e3a8a] border-t-transparent rounded-full animate-spin" />
+                    Loading more products...
+                  </div>
+                )}
                 <p className="text-[13.5px] font-bold text-gray-600">
-                  Showing {(currentPage - 1) * productsPerPage + 1} to {Math.min(currentPage * productsPerPage, filteredProducts.length)} of {filteredProducts.length} products
+                  Showing {currentProducts.length} of {filteredProducts.length} products
                 </p>
               </div>
             )}

@@ -26,7 +26,12 @@ export const getCustomPageBySlug = async (req, res) => {
 // Create custom page
 export const createCustomPage = async (req, res) => {
   try {
-    const page = new CustomPage(req.body);
+    const payload = {
+      ...req.body,
+      category: req.body.category || null,
+      subcategory: req.body.subcategory || null,
+    };
+    const page = new CustomPage(payload);
     await page.save();
     res.status(201).json(page);
   } catch (error) {
@@ -40,7 +45,12 @@ export const createCustomPage = async (req, res) => {
 // Update custom page
 export const updateCustomPage = async (req, res) => {
   try {
-    const page = await CustomPage.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    const payload = {
+      ...req.body,
+      category: req.body.category || null,
+      subcategory: req.body.subcategory || null,
+    };
+    const page = await CustomPage.findByIdAndUpdate(req.params.id, payload, { new: true, runValidators: true });
     if (!page) {
       return res.status(404).json({ message: 'Custom page not found' });
     }

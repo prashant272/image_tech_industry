@@ -17,12 +17,22 @@ const CustomPageManagement = () => {
     citySectionTitle: '', citySectionDescription: '',
     faqs: [{ question: '', answer: '' }],
     ctaTitle: '', ctaDescription: '',
-    seoTitle: '', seoDescription: '', seoKeywords: ''
+    seoTitle: '', seoDescription: '', seoKeywords: '',
+    category: '', subcategory: ''
   };
   const [formData, setFormData] = useState(initialFormState);
+  const [categories, setCategories] = useState([]);
+  const [subcategories, setSubcategories] = useState([]);
 
   useEffect(() => {
     fetchPages();
+    Promise.all([
+      apiClient.get('/categories'),
+      apiClient.get('/subcategories')
+    ]).then(([catRes, subRes]) => {
+      setCategories((catRes.data || []).filter(c => c.status === 'Active'));
+      setSubcategories((subRes.data || []).filter(s => s.status === 'Active'));
+    }).catch(err => console.error('Error fetching categories:', err));
   }, []);
 
   const fetchPages = async () => {
@@ -82,6 +92,13 @@ const CustomPageManagement = () => {
       setFormData(initialFormState);
       setEditingId(null);
       fetchPages();
+    Promise.all([
+      apiClient.get('/categories'),
+      apiClient.get('/subcategories')
+    ]).then(([catRes, subRes]) => {
+      setCategories((catRes.data || []).filter(c => c.status === 'Active'));
+      setSubcategories((subRes.data || []).filter(s => s.status === 'Active'));
+    }).catch(err => console.error('Error fetching categories:', err));
     } catch (error) {
       console.error('Error saving custom page:', error);
       alert(error.response?.data?.message || 'Error saving page');
@@ -127,7 +144,9 @@ const CustomPageManagement = () => {
       ctaDescription: page.ctaDescription || '',
       seoTitle: page.seoTitle || '',
       seoDescription: page.seoDescription || '',
-      seoKeywords: page.seoKeywords || ''
+      seoKeywords: page.seoKeywords || '',
+      category: page.category?._id || page.category || '',
+      subcategory: page.subcategory?._id || page.subcategory || ''
     });
     setEditingId(page._id);
     setShowModal(true);
@@ -138,6 +157,13 @@ const CustomPageManagement = () => {
       try {
         await apiClient.delete(`/custom-pages/${id}`);
         fetchPages();
+    Promise.all([
+      apiClient.get('/categories'),
+      apiClient.get('/subcategories')
+    ]).then(([catRes, subRes]) => {
+      setCategories((catRes.data || []).filter(c => c.status === 'Active'));
+      setSubcategories((subRes.data || []).filter(s => s.status === 'Active'));
+    }).catch(err => console.error('Error fetching categories:', err));
       } catch (error) {
         console.error('Error deleting custom page:', error);
       }
@@ -357,6 +383,40 @@ const CustomPageManagement = () => {
                 </div>
 
                 {/* SEO Configuration */}
+                <div className="space-y-4 bg-white p-6 border border-gray-200 rounded-xl shadow-sm">
+                  <h4 className="text-lg font-black text-gray-800 border-b pb-2">Linked Products (Category / Subcategory)</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-1">Category</label>
+                      <select
+                        value={formData.category}
+                        onChange={(e) => setFormData({ ...formData, category: e.target.value, subcategory: '' })}
+                        className="w-full px-4 py-2 border rounded bg-white"
+                      >
+                        <option value="">-- None --</option>
+                        {categories.map((cat) => (
+                          <option key={cat._id} value={cat._id}>{cat.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-1">Subcategory</label>
+                      <select
+                        value={formData.subcategory}
+                        onChange={(e) => setFormData({ ...formData, subcategory: e.target.value })}
+                        className="w-full px-4 py-2 border rounded bg-white"
+                      >
+                        <option value="">-- All in Category --</option>
+                        {subcategories
+                          .filter((sub) => !formData.category || (sub.category?._id || sub.category) === formData.category)
+                          .map((sub) => (
+                            <option key={sub._id} value={sub._id}>{sub.name}</option>
+                          ))}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
                 <div className="space-y-4 bg-white p-6 border border-gray-200 rounded-xl shadow-sm">
                   <h4 className="text-lg font-black text-gray-800 border-b pb-2">SEO Configuration</h4>
                   <div className="grid grid-cols-1 gap-4">

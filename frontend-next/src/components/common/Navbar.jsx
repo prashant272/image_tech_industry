@@ -242,7 +242,7 @@ const Navbar = () => {
                                 {directProds.map(p => (
                                   <Link
                                     key={p._id}
-                                    to={getPath(`/products/${p.slug}`)}
+                                    to={getPath(p.category?.slug ? `/products/${p.category.slug}/${p.slug}` : `/products/${p.slug}`)}
                                     className="block px-3.5 py-2 text-[13px] font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600 rounded-lg transition-colors mx-1 truncate"
                                   >
                                     {p.title}
@@ -262,7 +262,7 @@ const Navbar = () => {
                           {allCategoryProds.map(p => (
                             <Link
                               key={p._id}
-                              to={getPath(`/products/${p.slug}`)}
+                              to={getPath(p.category?.slug ? `/products/${p.category.slug}/${p.slug}` : `/products/${p.slug}`)}
                               className="block px-3.5 py-2 text-[13.5px] font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600 rounded-lg transition-colors mx-1 truncate"
                             >
                               {p.title}
@@ -311,7 +311,7 @@ const Navbar = () => {
                           {sortedSubProds.map(p => (
                             <Link
                               key={p._id}
-                              to={getPath(`/products/${p.slug}`)}
+                              to={getPath(p.category?.slug ? `/products/${p.category.slug}/${p.slug}` : `/products/${p.slug}`)}
                               className="block px-3.5 py-2 text-[13.5px] font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600 rounded-lg transition-colors mx-1 truncate"
                             >
                               {p.title}
@@ -415,7 +415,7 @@ const Navbar = () => {
                                 {directProds.map(p => (
                                   <Link
                                     key={p._id}
-                                    to={getPath(`/products/${p.slug}`)}
+                                    to={getPath(p.category?.slug ? `/products/${p.category.slug}/${p.slug}` : `/products/${p.slug}`)}
                                     className="block px-3.5 py-2 text-[13px] font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600 rounded-lg transition-colors mx-1 truncate"
                                   >
                                     {p.title}
@@ -435,7 +435,7 @@ const Navbar = () => {
                           {allSpecialProds.map(p => (
                             <Link
                               key={p._id}
-                              to={getPath(`/products/${p.slug}`)}
+                              to={getPath(p.category?.slug ? `/products/${p.category.slug}/${p.slug}` : `/products/${p.slug}`)}
                               className="block px-3.5 py-2 text-[13.5px] font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600 rounded-lg transition-colors mx-1 truncate"
                             >
                               {p.title}
@@ -485,7 +485,7 @@ const Navbar = () => {
                           {sortedSubProds.map(p => (
                             <Link
                               key={p._id}
-                              to={getPath(`/products/${p.slug}`)}
+                              to={getPath(p.category?.slug ? `/products/${p.category.slug}/${p.slug}` : `/products/${p.slug}`)}
                               className="block px-3.5 py-2 text-[13.5px] font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600 rounded-lg transition-colors mx-1 truncate"
                             >
                               {p.title}
@@ -618,7 +618,7 @@ const Navbar = () => {
                                           {subProds.map(p => (
                                             <Link
                                               key={p._id}
-                                              to={getPath(`/products/${p.slug}`)}
+                                              to={getPath(p.category?.slug ? `/products/${p.category.slug}/${p.slug}` : `/products/${p.slug}`)}
                                               className="text-[12.5px] font-medium text-gray-500 hover:text-blue-600 pl-1"
                                             >
                                               {p.title}
@@ -636,7 +636,7 @@ const Navbar = () => {
                                     {directProds.map(p => (
                                       <Link
                                         key={p._id}
-                                        to={getPath(`/products/${p.slug}`)}
+                                        to={getPath(p.category?.slug ? `/products/${p.category.slug}/${p.slug}` : `/products/${p.slug}`)}
                                         className="text-[12.5px] font-medium text-gray-500 hover:text-blue-600 pl-2"
                                       >
                                         {p.title}
@@ -653,7 +653,7 @@ const Navbar = () => {
                                 {categoryProds.map(p => (
                                   <Link
                                     key={p._id}
-                                    to={getPath(`/products/${p.slug}`)}
+                                    to={getPath(p.category?.slug ? `/products/${p.category.slug}/${p.slug}` : `/products/${p.slug}`)}
                                     className="text-[13.5px] font-medium text-gray-500 hover:text-blue-600 pl-2"
                                   >
                                     {p.title}

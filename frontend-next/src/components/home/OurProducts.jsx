@@ -1,6 +1,7 @@
-import React from 'react';
+'use client';
+import React, { useRef } from 'react';
 import Link from 'next/link';
-import { Eye, ArrowRight, CheckCircle, Truck, Wrench, Handshake, PenTool, Settings, Camera, FlaskConical, FileText, Blocks, Play } from 'lucide-react';
+import { Eye, ArrowRight, CheckCircle, Truck, Wrench, Handshake, PenTool, Settings, Camera, FlaskConical, FileText, Blocks, Play, ChevronLeft, ChevronRight } from 'lucide-react';
 import { getFirstImageUrl, hasVideoMedia, isVideoUrl } from '../../lib/mediaUtils';
 
 const productIcons = {
@@ -35,7 +36,31 @@ const features = [
 ];
 
 export default function OurProducts({ initialProducts = [] }) {
-  const displayProducts = (initialProducts || []).slice(0, 5).map(p => {
+  const scrollRef = useRef(null);
+
+  const handleScroll = (direction) => {
+    if (!scrollRef.current) return;
+    const scrollAmount = 320;
+    scrollRef.current.scrollBy({
+      left: direction === 'left' ? -scrollAmount : scrollAmount,
+      behavior: 'smooth',
+    });
+  };
+  const specialProducts = (initialProducts || []).filter(p => p.isSpecial);
+  const seenCategories = new Set();
+  const onePerCategory = [];
+
+  for (const p of specialProducts) {
+    const catKey = p.category?._id || p.category?.name || p.category || 'uncategorized';
+    if (!seenCategories.has(catKey)) {
+      seenCategories.add(catKey);
+      onePerCategory.push(p);
+    }
+  }
+
+  const sourceProducts = onePerCategory.length > 0 ? onePerCategory : (initialProducts || []).slice(0, 5);
+
+  const displayProducts = sourceProducts.map(p => {
     const media = p.images || [];
     const firstImg = getFirstImageUrl(media, '');
     const hasVideo = hasVideoMedia(media);
@@ -68,12 +93,25 @@ export default function OurProducts({ initialProducts = [] }) {
           </p>
         </div>
 
-        {/* Products Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 lg:gap-8">
+        {/* Products Carousel with Arrows */}
+        <div className="relative group/carousel">
+          <button
+            type="button"
+            onClick={() => handleScroll('left')}
+            aria-label="Scroll left"
+            className="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white border border-gray-200 shadow-lg text-[#0f172a] hover:bg-[#1e3a8a] hover:text-white transition-all absolute -left-3 lg:-left-5 top-1/2 -translate-y-1/2 z-20"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+
+          <div
+            ref={scrollRef}
+            className="flex flex-nowrap overflow-x-auto gap-6 lg:gap-8 pb-4 scroll-smooth [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+          >
           {displayProducts.map((product, index) => (
             <div 
               key={product._id || product.id || index} 
-              className="group bg-white rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-gray-200 hover:shadow-[0_20px_40px_-15px_rgba(29,78,216,0.15)] hover:-translate-y-2 transition-all duration-500 flex flex-col"
+              className="flex-shrink-0 w-[260px] sm:w-[270px] lg:w-[280px] group bg-white rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-gray-200 hover:shadow-[0_20px_40px_-15px_rgba(29,78,216,0.15)] hover:-translate-y-2 transition-all duration-500 flex flex-col"
             >
               {/* Product Image Box */}
               <div className="relative h-56 xl:h-52 bg-gray-100 overflow-hidden border-b border-gray-100">
@@ -121,13 +159,23 @@ export default function OurProducts({ initialProducts = [] }) {
                 </p>
                 
                 {/* View Details Button */}
-                <Link href={`/products/${product.slug}`} className="w-full bg-[#f0f5fa] hover:bg-[#1d4ed8] text-[#1d4ed8] hover:text-white py-3.5 px-4 rounded-xl flex items-center justify-between transition-colors duration-300 font-extrabold text-[12px] tracking-wide mt-auto">
+                <Link href={product.category?.slug ? `/products/${product.category.slug}/${product.slug}` : `/products/${product.slug}`} className="w-full bg-[#f0f5fa] hover:bg-[#1d4ed8] text-[#1d4ed8] hover:text-white py-3.5 px-4 rounded-xl flex items-center justify-between transition-colors duration-300 font-extrabold text-[12px] tracking-wide mt-auto">
                   VIEW DETAILS
                   <ArrowRight className="w-4 h-4 font-bold" />
                 </Link>
               </div>
             </div>
           ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => handleScroll('right')}
+            aria-label="Scroll right"
+            className="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white border border-gray-200 shadow-lg text-[#0f172a] hover:bg-[#1e3a8a] hover:text-white transition-all absolute -right-3 lg:-right-5 top-1/2 -translate-y-1/2 z-20"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
         </div>
 
         {/* Action Buttons */}

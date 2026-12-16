@@ -22,7 +22,7 @@ export const generateSitemap = async (req, res) => {
     ];
 
     // Fetch dynamic content
-    const products = await Product.find({}, 'slug updatedAt').lean();
+    const products = await Product.find({}, 'slug updatedAt category').populate('category', 'slug').lean();
     const blogs = await Blog.find({ status: 'Published' }, 'slug updatedAt').lean();
     const locations = await Location.find({ status: 'Active' }, 'slug').lean();
     const customPages = await CustomPage.find({}, 'slug updatedAt').lean();
@@ -40,9 +40,18 @@ export const generateSitemap = async (req, res) => {
 
     // 2. Direct Product URLs
     products.forEach((product) => {
+      const lastmod = product.updatedAt ? new Date(product.updatedAt).toISOString() : undefined;
+      if (product.category?.slug) {
+        urls.push({
+          loc: `${baseUrl}/products/${product.category.slug}/${product.slug}`,
+          lastmod,
+          changefreq: 'daily',
+          priority: '0.9',
+        });
+      }
       urls.push({
         loc: `${baseUrl}/products/${product.slug}`,
-        lastmod: product.updatedAt ? new Date(product.updatedAt).toISOString() : undefined,
+        lastmod,
         changefreq: 'daily',
         priority: '0.9',
       });
