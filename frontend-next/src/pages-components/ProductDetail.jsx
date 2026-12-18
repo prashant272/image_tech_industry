@@ -22,7 +22,8 @@ const IconMap = {
 };
 
 export default function ProductDetail({ initialProduct = null, locationData = null, isLocationPseo = false }) {
-  const { slug } = useParams();
+  const { slug: paramSlug, productSlug } = useParams();
+  const slug = productSlug || paramSlug;
   const locationCtx = useLocationContext();
 
   const activeCityName = locationData?.name || (locationCtx.isLocationRoute ? locationCtx.cityName : null);

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { getLocationBySlug } from '@/lib/locations';
 import ProductDetail from '@/pages-components/ProductDetail';
+import Products from '@/pages-components/Products';
 
 export async function generateMetadata({ params }) {
   const { locationSlug, slug } = await params;
@@ -29,6 +30,19 @@ export default async function LocationProductDetailPage({ params }) {
     if (res.ok) {
       const products = await res.json();
       if (!products.some(p => p.slug === slug)) {
+        const target = slug.toLowerCase().trim();
+        const [catRes, subRes] = await Promise.all([
+          fetch(`${apiUrl}/categories`, { next: { revalidate: 300 } }),
+          fetch(`${apiUrl}/subcategories`, { next: { revalidate: 300 } }),
+        ]);
+        const categories = catRes.ok ? await catRes.json() : [];
+        const subcategories = subRes.ok ? await subRes.json() : [];
+        const isCatOrSub =
+          categories.some(c => c.status === 'Active' && (c.slug?.toLowerCase() === target || c.name?.toLowerCase().replace(/\s+/g, '-') === target)) ||
+          subcategories.some(s => s.status === 'Active' && (s.slug?.toLowerCase() === target || s.name?.toLowerCase().replace(/\s+/g, '-') === target));
+        if (isCatOrSub) {
+          return <Products initialCategorySlug={slug} />;
+        }
         notFound();
       }
     }

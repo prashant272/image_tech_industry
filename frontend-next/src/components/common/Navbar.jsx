@@ -175,7 +175,7 @@ const Navbar = () => {
                             className="relative"
                           >
                             <Link
-                              to={`${getPath('/products')}?category=${category.slug}`}
+                              to={getPath(`/products/${category.slug}`)}
                               className={`flex items-center justify-between px-3.5 py-2 text-[13.5px] font-semibold transition-colors rounded-lg mx-1 ${
                                 isHovered ? 'bg-blue-50 text-blue-600 font-bold' : 'text-gray-700 hover:bg-gray-50 hover:text-blue-600'
                               }`}
@@ -222,7 +222,7 @@ const Navbar = () => {
                                   className="relative"
                                 >
                                   <Link
-                                    to={`${getPath('/products')}?subcategory=${sub.slug}`}
+                                    to={getPath(`/products/${sub.slug}`)}
                                     className={`flex items-center justify-between px-3.5 py-2 text-[13.5px] font-semibold rounded-lg transition-colors mx-1 ${
                                       isSubHovered ? 'bg-blue-50 text-blue-600 font-bold' : 'text-gray-700 hover:bg-gray-50 hover:text-blue-600'
                                     }`}
@@ -594,7 +594,7 @@ const Navbar = () => {
                         return (
                           <div key={category._id} className="flex flex-col gap-2">
                             <Link 
-                              to={isSpecialNav ? `/special-product?category=${category.slug}` : `${getPath('/products')}?category=${category.slug}`} 
+                              to={isSpecialNav ? `/special-product?category=${category.slug}` : getPath(`/products/${category.slug}`)} 
                               className="font-bold text-[14px] text-gray-800 hover:text-blue-600"
                             >
                               {category.name}
@@ -608,7 +608,7 @@ const Navbar = () => {
                                   return (
                                     <div key={sub._id} className="flex flex-col gap-1.5">
                                       <Link
-                                        to={isSpecialNav ? `/special-product?subcategory=${sub.slug}` : `${getPath('/products')}?subcategory=${sub.slug}`}
+                                        to={isSpecialNav ? `/special-product?subcategory=${sub.slug}` : getPath(`/products/${sub.slug}`)}
                                         className="text-[13px] font-bold text-gray-700 hover:text-blue-600"
                                       >
                                         ↳ {sub.name}
