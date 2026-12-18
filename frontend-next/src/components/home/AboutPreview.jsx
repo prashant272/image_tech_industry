@@ -79,17 +79,17 @@ const AboutPreview = () => {
       <div className="block lg:hidden absolute inset-0 bg-[#fdfdfd] z-0"></div>
 
       {/* --- FLOATING BOX (Positioned exactly on the vertex) --- */}
-      <div className="hidden lg:flex absolute top-[55%] left-[68%] -translate-x-1/2 -translate-y-1/2 bg-[#0a192f] rounded-xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.6)] z-30 overflow-hidden min-w-[340px] max-w-[400px] border border-white/10 group hover:scale-[1.02] transition-transform duration-500">
+      <div className="hidden lg:flex absolute top-[24%] left-[68%] -translate-x-1/2 -translate-y-1/2 bg-[#0a192f] rounded-xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.6)] z-30 overflow-hidden min-w-[270px] max-w-[320px] border border-white/10 group hover:scale-[1.02] transition-transform duration-500">
          {/* Gold Left Section with Metallic Gradient */}
-         <div className="bg-gradient-to-br from-[#e8cc72] via-[#d4af37] to-[#aa8518] text-[#0a192f] w-[110px] flex flex-col items-center justify-center shrink-0 py-6 relative overflow-hidden">
+         <div className="bg-gradient-to-br from-[#e8cc72] via-[#d4af37] to-[#aa8518] text-[#0a192f] w-[85px] flex flex-col items-center justify-center shrink-0 py-4 relative overflow-hidden">
            <div className="absolute inset-0 bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-           <span className="font-black text-3xl leading-none relative z-10 drop-shadow-sm">31+</span>
+           <span className="font-black text-2xl leading-none relative z-10 drop-shadow-sm">31+</span>
            <span className="font-extrabold text-[11px] tracking-[0.2em] uppercase mt-1 relative z-10">YEARS</span>
          </div>
          {/* Navy Right Section */}
-         <div className="px-6 py-6 flex flex-col justify-center relative w-full">
-           <div className="text-white font-bold text-[16px] lg:text-[18px] mb-1 tracking-wide relative z-10 group-hover:text-[#d4af37] transition-colors duration-300">Years of Excellence</div>
-           <div className="text-gray-400 text-[12px] lg:text-[13px] font-medium relative z-10">Delivering global trust since 1992</div>
+         <div className="px-4 py-4 flex flex-col justify-center relative w-full">
+           <div className="text-white font-bold text-[14px] lg:text-[15px] mb-0.5 tracking-wide relative z-10 group-hover:text-[#d4af37] transition-colors duration-300">Years of Excellence</div>
+           <div className="text-gray-400 text-[11px] font-medium relative z-10">Delivering global trust since 1992</div>
            {/* Decorative gradient map */}
            <div className="absolute right-0 top-0 bottom-0 w-32 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-white/10 to-transparent opacity-30 pointer-events-none"></div>
          </div>

@@ -2,6 +2,7 @@ import React from 'react';
 import Hero from '../components/home/Hero';
 import StatsBanner from '../components/home/StatsBanner';
 import AboutPreview from '../components/home/AboutPreview';
+import ProductVideosReels from '../components/home/ProductVideosReels';
 import WhyChooseUs from '../components/home/WhyChooseUs';
 import OurProducts from '../components/home/OurProducts';
 import Industries from '../components/home/Industries';
@@ -16,6 +17,7 @@ const Home = ({ products = [] }) => {
       <Hero />
       <StatsBanner />
       <AboutPreview />
+      <ProductVideosReels initialProducts={products} />
       <WhyChooseUs />
       <OurProducts initialProducts={products} />
       <Industries />
