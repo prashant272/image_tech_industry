@@ -2,6 +2,8 @@ import Product from '../models/Product.js';
 import Blog from '../models/Blog.js';
 import Location from '../models/Location.js';
 import CustomPage from '../models/CustomPage.js';
+import Category from '../models/Category.js';
+import Subcategory from '../models/Subcategory.js';
 
 const PAGE_SIZE = 45000;
 
@@ -26,6 +28,8 @@ export const generateSitemap = async (req, res) => {
     const blogs = await Blog.find({ status: 'Published' }, 'slug updatedAt').lean();
     const locations = await Location.find({ status: 'Active' }, 'slug').lean();
     const customPages = await CustomPage.find({}, 'slug updatedAt').lean();
+    const categories = await Category.find({ status: 'Active' }, 'slug updatedAt').lean();
+    const subcategories = await Subcategory.find({ status: 'Active' }, 'slug updatedAt').lean();
 
     const urls = [];
 
@@ -36,6 +40,28 @@ export const generateSitemap = async (req, res) => {
         changefreq: 'weekly',
         priority: route === '/' ? '1.0' : '0.8',
       });
+    });
+
+    // 1b. Category & Subcategory URLs
+    categories.forEach((cat) => {
+      if (cat.slug) {
+        urls.push({
+          loc: `${baseUrl}/products/${cat.slug}`,
+          lastmod: cat.updatedAt ? new Date(cat.updatedAt).toISOString() : undefined,
+          changefreq: 'weekly',
+          priority: '0.9',
+        });
+      }
+    });
+    subcategories.forEach((sub) => {
+      if (sub.slug) {
+        urls.push({
+          loc: `${baseUrl}/products/${sub.slug}`,
+          lastmod: sub.updatedAt ? new Date(sub.updatedAt).toISOString() : undefined,
+          changefreq: 'weekly',
+          priority: '0.8',
+        });
+      }
     });
 
     // 2. Direct Product URLs

@@ -66,7 +66,7 @@ const CTA = () => {
                   <ShieldCheck className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="text-white font-bold text-[14px] mb-0.5">Premium Quality</h4>
+                  <h3 className="text-white font-bold text-[14px] mb-0.5">Premium Quality</h3>
                   <p className="text-blue-100 text-[12px] font-medium">Products</p>
                 </div>
               </div>
@@ -77,7 +77,7 @@ const CTA = () => {
                   <Headset className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="text-white font-bold text-[14px] mb-0.5">Expert Technical</h4>
+                  <h3 className="text-white font-bold text-[14px] mb-0.5">Expert Technical</h3>
                   <p className="text-blue-200/60 text-[12px] font-medium">Support</p>
                 </div>
               </div>
@@ -88,7 +88,7 @@ const CTA = () => {
                   <Truck className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="text-white font-bold text-[14px] mb-0.5">On-Time Delivery</h4>
+                  <h3 className="text-white font-bold text-[14px] mb-0.5">On-Time Delivery</h3>
                   <p className="text-blue-200/60 text-[12px] font-medium">Across India</p>
                 </div>
               </div>

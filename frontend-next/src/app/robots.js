@@ -1,18 +1,11 @@
-import { SITE_URL } from '@/lib/seo';
-
 export default function robots() {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.imagetechindustries.com';
   return {
-    rules: [
-      {
-        userAgent: '*',
-        allow: '/',
-        disallow: [
-          '/admin/',
-          '/api/',
-          '/_not-found',
-        ],
-      },
-    ],
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    rules: {
+      userAgent: '*',
+      allow: '/',
+      disallow: ['/admin/', '/api/', '/_not-found'],
+    },
+    sitemap: `${siteUrl}/sitemap.xml`,
   };
 }

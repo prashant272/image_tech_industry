@@ -75,9 +75,9 @@ const Testimonials = () => {
         <div className="text-center max-w-3xl mx-auto mb-8">
           <div className="flex items-center justify-center gap-3 mb-4">
             <span className="w-8 h-[2px] bg-gradient-to-r from-transparent to-[#1d4ed8]"></span>
-            <h4 className="text-[#1d4ed8] font-bold tracking-[0.15em] uppercase text-[12px] md:text-[13px]">
+            <h3 className="text-[#1d4ed8] font-bold tracking-[0.15em] uppercase text-[12px] md:text-[13px]">
               CLIENT SUCCESS STORIES
-            </h4>
+            </h3>
             <span className="w-8 h-[2px] bg-gradient-to-l from-transparent to-[#1d4ed8]"></span>
           </div>
           <h2 className="text-[32px] md:text-[42px] lg:text-[48px] font-black text-[#0f172a] leading-[1.2] tracking-tighter mb-4">
@@ -114,7 +114,7 @@ const Testimonials = () => {
                       {testimonial.name.charAt(0)}
                     </div>
                     <div>
-                      <h4 className="text-[16px] font-bold text-[#0f172a]">{testimonial.name}</h4>
+                      <h3 className="text-[16px] font-bold text-[#0f172a]">{testimonial.name}</h3>
                       <p className="text-[13px] text-gray-500 font-medium">
                         {testimonial.role}, <span className="text-[#1d4ed8]">{testimonial.company}</span>
                       </p>

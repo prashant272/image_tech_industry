@@ -49,8 +49,8 @@ export async function generateMetadata({ params }) {
     });
   }
 
-  const title = `Doctor Blades & Printing Machinery Accessories in ${location.name}`;
-  const description = `ImageTech Industries manufactures and supplies precision doctor blades, magnetic ink mixing rollers, bar coaters and packaging machinery accessories in ${location.name}, ${location.state || 'India'}.`;
+  const title = `Doctor Blades & Dyne Test Pens in ${location.name} | ImageTech Industries`;
+  const description = `ImageTech Industries supplies precision doctor blades, dyne test pens, ink mixing rollers and bar coaters in ${location.name}, ${location.state || 'India'}.`;
 
   return buildPageMetadata({
     title,
