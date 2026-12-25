@@ -13,6 +13,7 @@ import productRoutes from "./routes/productRoutes.js";
 import uploadRoutes from './routes/uploadRoutes.js';
 import blogCategoryRoutes from './routes/blogCategoryRoutes.js';
 import sitemapRoutes from './routes/sitemapRoutes.js';
+import { generateMerchantFeed } from './controllers/sitemapController.js';
 import locationRoutes from './routes/locationRoutes.js';
 import customPageRoutes from './routes/customPageRoutes.js';
 
@@ -40,6 +41,7 @@ app.use("/api/blog-categories", blogCategoryRoutes);
 app.use("/api/products", productRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/sitemap.xml', sitemapRoutes);
+app.get('/api/merchant-feed.xml', generateMerchantFeed);
 app.use('/api/locations', locationRoutes);
 app.use('/api/custom-pages', customPageRoutes);
 

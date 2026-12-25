@@ -162,3 +162,42 @@ export const generateSitemap = async (req, res) => {
     res.status(500).send('Error generating sitemap');
   }
 };
+
+const escapeXml = (str = '') =>
+  String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+
+export const generateMerchantFeed = async (req, res) => {
+  try {
+    const baseUrl = 'https://www.imagetechindustries.com';
+    const products = await Product.find({}).populate('category', 'slug name').lean();
+
+    let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<rss xmlns:g="http://base.google.com/ns/1.0" version="2.0">\n<channel>\n  <title>ImageTech Industries Products</title>\n  <link>${baseUrl}</link>\n  <description>Printing and packaging machinery accessories by ImageTech Industries</description>`;
+
+    products.forEach((p) => {
+      const imgs = (p.images || []).filter(
+        (u) => typeof u === 'string' && !u.match(/\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i) && !u.includes('youtube.com') && !u.includes('youtu.be')
+      );
+      const imageLink = imgs[0];
+      if (!imageLink) return;
+
+      const prodUrl = p.category?.slug
+        ? `${baseUrl}/products/${p.category.slug}/${p.slug}`
+        : `${baseUrl}/products/${p.slug}`;
+      const price = p.price && Number(p.price) > 0 ? Number(p.price) : 100;
+
+      xml += `\n  <item>\n    <g:id>${escapeXml(p._id)}</g:id>\n    <g:title>${escapeXml(p.title)}</g:title>\n    <g:description>${escapeXml(p.shortDesc || p.title)}</g:description>\n    <g:link>${escapeXml(prodUrl)}</g:link>\n    <g:image_link>${escapeXml(imageLink)}</g:image_link>\n    <g:availability>in_stock</g:availability>\n    <g:price>${price} INR</g:price>\n    <g:brand>ImageTech Industries</g:brand>\n    <g:condition>new</g:condition>\n  </item>`;
+    });
+
+    xml += `\n</channel>\n</rss>`;
+    res.header('Content-Type', 'application/xml');
+    res.send(xml);
+  } catch (error) {
+    console.error('Error generating merchant feed:', error);
+    res.status(500).send('Error generating merchant feed');
+  }
+};
