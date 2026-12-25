@@ -195,7 +195,7 @@ export function webPageJsonLd({ type = "WebPage", name, description, path }) {
   };
 }
 
-export function productJsonLd({ name, description, path, images = [], brand = SITE_NAME, sku, category }) {
+export function productJsonLd({ name, description, path, images = [], brand = SITE_NAME, sku, category, price }) {
   return compact({
     "@context": "https://schema.org",
     "@type": "Product",
@@ -206,5 +206,12 @@ export function productJsonLd({ name, description, path, images = [], brand = SI
     brand: brand ? { "@type": "Brand", name: brand } : null,
     sku: sku || null,
     category: category || null,
+    offers: {
+      "@type": "Offer",
+      url: absoluteUrl(path),
+      priceCurrency: "INR",
+      price: price && Number(price) > 0 ? String(price) : "0",
+      availability: "https://schema.org/InStock",
+    },
   });
 }
